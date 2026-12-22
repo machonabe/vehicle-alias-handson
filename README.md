@@ -167,7 +167,7 @@ tools/make_sample_files.py             data/ のサンプル Excel・CSV を作�
 
 ## 3. 完成アーキテクチャ
 
-![完成アーキテクチャ：変換は Delta の対応表、意味は Page、判断は人が受け持つ](notebooks/images/02_architecture.png)
+![完成アーキテクチャ：変換は Delta の対応テーブル、意味は Page、判断は人が受け持つ](notebooks/images/02_architecture.png)
 
 <details>
 <summary>Mermaid の図（テーブル・View の名前つきの詳細版）</summary>
