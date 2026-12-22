@@ -7,14 +7,14 @@
 -- 方針 : WARN（記録のみ）/ DROP ROW（除外）/ FAIL UPDATE（停止）を重要度に応じて使い分ける
 -- =====================================================================
 
--- 1. 対応表：必須項目が欠損した行は「確定対応」から除外し、違反件数を記録
+-- 1. 対応テーブル：必須項目が欠損した行は「確定対応」から除外し、違反件数を記録
 CREATE OR REFRESH MATERIALIZED VIEW alias_master_validated (
   CONSTRAINT code_not_null      EXPECT (local_vehicle_code IS NOT NULL) ON VIOLATION DROP ROW,
   CONSTRAINT period_not_null    EXPECT (valid_from IS NOT NULL AND valid_to IS NOT NULL) ON VIOLATION DROP ROW,
   CONSTRAINT period_order       EXPECT (valid_from <= valid_to) ON VIOLATION DROP ROW,
   CONSTRAINT score_range        EXPECT (confidence_score IS NULL OR confidence_score BETWEEN 0 AND 100)
 )
-COMMENT '必須項目チェック済みの対応表'
+COMMENT '必須項目チェック済みの対応テーブル'
 AS SELECT * FROM vehicle_alias_master;
 
 -- 2. 同一元コードに複数の有効な共通機種ID（マスタ矛盾）。1件でもあれば警告として記録

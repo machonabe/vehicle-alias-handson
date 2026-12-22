@@ -53,7 +53,7 @@
       "name": "ds_actions",
       "displayName": "打ち手の一覧",
       "queryLines": [
-        "SELECT priority, category, item, impact_million_jpy, owner_role, next_action ",
+        "SELECT priority, category, item, coalesce(format_number(impact_million_jpy, 0), '—') AS impact_text, owner_role, next_action ",
         "FROM __FQ__.v_exec_action_items ",
         "ORDER BY priority, impact_million_jpy DESC NULLS LAST"
       ]
@@ -94,9 +94,10 @@
               "version": 2, "widgetType": "counter",
               "encodings": {
                 "value": {"fieldName": "actual_sales", "displayName": "実績売上",
-                          "format": {"type": "number-plain", "decimalPlaces": {"type": "max", "places": 0}},
+                          "format": {"type": "number-plain", "abbreviation": "none", "decimalPlaces": {"type": "max", "places": 0}},
                           "formatTemplate": "{{@formatted}} 百万円"},
-                "target": {"fieldName": "plan_sales", "displayName": "計画売上"}
+                "target": {"fieldName": "plan_sales", "displayName": "計画売上",
+                           "format": {"type": "number-plain", "abbreviation": "none", "decimalPlaces": {"type": "max", "places": 0}}}
               },
               "frame": {"showTitle": true, "title": "実績売上（計画比）"}
             }
@@ -113,7 +114,7 @@
               "version": 2, "widgetType": "counter",
               "encodings": {
                 "value": {"fieldName": "cost_variance", "displayName": "材料費差額",
-                          "format": {"type": "number-plain", "decimalPlaces": {"type": "max", "places": 0}},
+                          "format": {"type": "number-plain", "abbreviation": "none", "decimalPlaces": {"type": "max", "places": 0}},
                           "formatTemplate": "{{@formatted}} 百万円"}
               },
               "frame": {"showTitle": true, "title": "材料費差額（実績−計画）", "showDescription": true, "description": "期間合計。月別では 8月だけ計画超過"}
@@ -132,9 +133,10 @@
               "version": 2, "widgetType": "counter",
               "encodings": {
                 "value": {"fieldName": "unit_margin_actual", "displayName": "1台あたり実績限界利益（簡易）",
-                          "format": {"type": "number-plain", "decimalPlaces": {"type": "fixed", "places": 3}},
+                          "format": {"type": "number-plain", "abbreviation": "none", "decimalPlaces": {"type": "exact", "places": 3}},
                           "formatTemplate": "{{@formatted}} 百万円/台"},
-                "target": {"fieldName": "unit_margin_plan", "displayName": "計画"}
+                "target": {"fieldName": "unit_margin_plan", "displayName": "計画",
+                           "format": {"type": "number-plain", "abbreviation": "none", "decimalPlaces": {"type": "exact", "places": 3}}}
               },
               "frame": {"showTitle": true, "title": "1台あたり簡易限界利益（計画比）"}
             }
@@ -151,7 +153,7 @@
               "version": 2, "widgetType": "counter",
               "encodings": {
                 "value": {"fieldName": "sales_amount_coverage", "displayName": "売上の変換率",
-                          "format": {"type": "number-percent", "decimalPlaces": {"type": "fixed", "places": 1}}}
+                          "format": {"type": "number-percent", "decimalPlaces": {"type": "exact", "places": 1}}}
               },
               "frame": {"showTitle": true, "title": "データ信頼度（売上の変換率）", "showDescription": true, "description": "共通機種IDに変換でき、集計に入っている売上の割合"}
             }
@@ -214,7 +216,7 @@
               {"name": "priority", "expression": "`priority`"},
               {"name": "category", "expression": "`category`"},
               {"name": "item", "expression": "`item`"},
-              {"name": "impact_million_jpy", "expression": "`impact_million_jpy`"},
+              {"name": "impact_text", "expression": "`impact_text`"},
               {"name": "owner_role", "expression": "`owner_role`"},
               {"name": "next_action", "expression": "`next_action`"}
             ], "disaggregated": true}}],
@@ -224,7 +226,7 @@
                 {"fieldName": "priority", "displayName": "優先"},
                 {"fieldName": "category", "displayName": "区分"},
                 {"fieldName": "item", "displayName": "内容"},
-                {"fieldName": "impact_million_jpy", "displayName": "影響額（百万円）"},
+                {"fieldName": "impact_text", "displayName": "影響額（百万円）"},
                 {"fieldName": "owner_role", "displayName": "担当"},
                 {"fieldName": "next_action", "displayName": "次の一手"}
               ]},

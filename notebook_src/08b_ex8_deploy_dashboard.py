@@ -20,7 +20,7 @@
 # MAGIC
 # MAGIC > **💡 解説**
 # MAGIC > - **なぜ**：ダッシュボードの中の SQL が1つでも失敗すると、画面にエラーが出ます。配置する前に、すべてのデータセットの SQL を実行して確かめます。
-# MAGIC > - **仕組み**：ダッシュボードの定義（JSON）の `__FQ__` を、00_config のカタログ・スキーマに置き換えます。そのうえで、わざと別のスキーマ（`information_schema`）に切り替えてから各 SQL を実行します。ダッシュボードは `USE` なしで実行されるので、名前が完全な形になっていないと、ここで失敗して気づけます。
+# MAGIC > - **仕組み**：ダッシュボードの定義（JSON）の `__FQ__` を、00_config のカタログ・スキーマに置き換えます。そのうえで、わざと別のスキーマ（`information_schema`）に切り替えてから各 SQL を実行します。ダッシュボードは `USE` なしで実行されるので、テーブル名などにカタログ・スキーマが付いていないと、ここでエラーになり配置前に気づけます。
 # MAGIC > - **利点**：ダッシュボードの定義を JSON としてファイルで管理できるので、Git で変更を追えます。環境（カタログ・スキーマ）が違っても、同じ定義を使い回せます。
 
 # COMMAND ----------
@@ -52,9 +52,9 @@ finally:
 # MAGIC ### ダッシュボードを作成（または更新）して公開する
 # MAGIC
 # MAGIC > **💡 解説**
-# MAGIC > - **仕組み**：Databricks SDK の `WorkspaceClient` は、ノートブックの実行者の権限で REST API を呼び出します。同じ名前のダッシュボードがあれば更新（PATCH）、無ければ作成（POST）し、最後に公開（published）します。`embed_credentials: True` で、公開したダッシュボードは作成者の権限でデータを読みます。
+# MAGIC > - **仕組み**：Databricks SDK の `WorkspaceClient` は、ノートブックの実行者の権限で REST API を呼び出します。同じ名前のダッシュボードがあれば更新（PATCH）、無ければ作成（POST）し、最後に公開（published）します。`embed_credentials: True` を指定しているため、公開したダッシュボードは作成者の権限でデータを参照します。
 # MAGIC > - **利点**：何度実行しても、ダッシュボードは1つのまま最新の定義に更新され、URL も変わりません。講師の事前準備やジョブによる自動化にも、そのまま使えます。
-# MAGIC > - **補足**：SQL Warehouse は 00_config の `warehouse_id` を使います。空の場合は、起動中の Warehouse、無ければ最初の Warehouse を自動で選びます（Free Edition では、既定の Warehouse が1つだけあります）。
+# MAGIC > - **補足**：SQL Warehouse は 00_config の `warehouse_id` を使います。空の場合は、起動中のもの、サーバーレスのもの、サイズが小さいものの順に自動で選びます（Free Edition では、既定の Warehouse が1つだけあります）。社内のワークスペースでは、使ってよい Warehouse の ID を `warehouse_id` に指定してください。
 
 # COMMAND ----------
 
@@ -62,15 +62,25 @@ from databricks.sdk import WorkspaceClient
 
 w = WorkspaceClient()
 
-# SQL Warehouse：config の指定 → 起動中のもの → 最初のもの
+# SQL Warehouse：config の指定 → 自動で選ぶ（起動中 → サーバーレス → サイズが小さい順）
+SIZES = ["2X-Small", "X-Small", "Small", "Medium", "Large", "X-Large", "2X-Large", "3X-Large", "4X-Large"]
+
+
+def _rank(wh):
+    size = SIZES.index(wh.cluster_size) if wh.cluster_size in SIZES else len(SIZES)
+    return (not str(wh.state).endswith("RUNNING"), not wh.enable_serverless_compute, size)
+
+
 warehouse_id = CONFIG.get("warehouse_id") or ""
-if not warehouse_id:
+if warehouse_id:
+    print("SQL Warehouse（00_config の指定）:", warehouse_id)
+else:
     warehouses = list(w.warehouses.list())
     if not warehouses:
         raise RuntimeError("SQL Warehouse が見つかりません。00_config の warehouse_id を指定してください。")
-    running = [wh for wh in warehouses if str(wh.state).endswith("RUNNING")]
-    warehouse_id = (running or warehouses)[0].id
-print("SQL Warehouse:", warehouse_id)
+    chosen = sorted(warehouses, key=_rank)[0]
+    warehouse_id = chosen.id
+    print(f"SQL Warehouse（自動で選択）: {chosen.name}（{chosen.cluster_size}、{warehouse_id}）")
 
 # 配置先：00_config の dashboard_parent_path。空ならこのノートブックと同じフォルダ
 #（Git フォルダの中に置くと未コミットの変更になるため、Git フォルダで使う場合は外のフォルダを指定する）

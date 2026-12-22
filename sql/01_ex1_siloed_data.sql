@@ -19,7 +19,7 @@ SELECT 'PRODUCTION' , mto_code          , count(*) FROM production_actual GROUP 
 ORDER BY system, vehicle_code;
 
 -- 1-2. 計画 × 販売をコードでそのまま JOIN → 0 件
--- 💡 なぜ：コードをそのまま結合のキーにできないことを、0件という結果で確かめます。これが、人が対応表を作っている理由です。
+-- 💡 なぜ：コードをそのまま結合のキーにできないことを、0件という結果で確かめます。これが、コードと共通機種IDの対応テーブルが必要な理由です。
 SELECT p.plan_month, p.development_vehicle_code, s.sales_vehicle_code, s.sales_volume
 FROM development_plan p
 JOIN sales_actual s
@@ -51,7 +51,7 @@ FROM sales_actual
 WHERE country = 'JP' AND sales_vehicle_code NOT IN ('JP-A10', 'JP-A11E', 'JP-A11-SE');
 
 -- 1-6. 粒度の違い：販売は「パワートレイン × 月」、生産は「MTO × 月」、計画は「開発コード × 月」
--- 💡 なぜ：コードを対応づけできても、粒度が違うまま明細で結合すると、行が掛け算で増えて金額が重複します。
+-- 💡 なぜ：コードを対応づけられても、粒度が違うまま明細で結合すると、行が掛け算で増えて金額が重複します。
 -- 💡 利点：Exercise 2 で「集計してから結合する」理由になります。
 SELECT 'sales_actual' AS t, sales_month AS month, count(*) AS rows_per_month
 FROM sales_actual WHERE norm_code(sales_vehicle_code) IN ('JPA11', 'CNX123', 'CNX123B') GROUP BY ALL

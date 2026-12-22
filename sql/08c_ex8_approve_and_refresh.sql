@@ -16,7 +16,7 @@ SELECT 'before' AS timing, unresolved_sales_amount, sales_amount_coverage, pendi
 FROM v_data_trust_summary;
 
 -- 8-6-2. 担当者が根拠を確認して承認する（役割名で記録。根拠は alias_evidence）
--- 💡 仕組み：対応表の1行を APPROVED に更新するだけです。
+-- 💡 仕組み：対応テーブルの1行を APPROVED に更新するだけです。
 -- 💡 利点：再集計やダッシュボードの作り直しは不要です。
 UPDATE vehicle_alias_master
 SET approval_status = 'APPROVED',
@@ -28,7 +28,7 @@ SET approval_status = 'APPROVED',
 WHERE alias_id = 'A018';
 
 -- 8-6-3. 承認後の数字（View は自動で最新の対応を反映する。再集計の作業は不要）
--- 💡 なぜ：View と Metric View は参照のたびに計算し直すので、承認の結果がすぐに反映されることを確かめます。
+-- 💡 なぜ：View と Metric View は参照のたびに計算し直すため、承認の結果がすぐに反映されます。この動作を確かめます。
 SELECT 'after' AS timing, unresolved_sales_amount, sales_amount_coverage, pending_candidates, trust_level
 FROM v_data_trust_summary;
 

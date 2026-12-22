@@ -41,8 +41,8 @@ CONFIG = {
 # MAGIC ### 設定の読み込み、スキーマの作成、SQL を実行する関数の定義（編集不要）
 # MAGIC
 # MAGIC > **💡 解説**
-# MAGIC > - **なぜ**：SQL がテーブル名を「今選ばれているスキーマ」から探す書き方だと、コンピュートの種類や実行のしかたによっては `USE` が効かず、`TABLE_OR_VIEW_NOT_FOUND` などのエラーになります。そこで、実行する前に名前を `カタログ.スキーマ.テーブル` の完全な形に書き換えます。
-# MAGIC > - **仕組み**：`run_sql()` は、SQL を文字列リテラル・識別子・コメントとそれ以外に分けます（`_lex`）。それ以外の部分にあるハンズオンのテーブル・View・関数・Volume の名前（`HANDSON_OBJECTS`）だけに、`カタログ.スキーマ.` を付けます（`qualify`）。そのうえで、セミコロンで区切った文を1つずつ `spark.sql()` で実行し、最後の結果を表示します。
+# MAGIC > - **なぜ**：SQL がテーブル名を「今選ばれているスキーマ」から探す書き方だと、コンピュートの種類や実行方法によっては `USE` の指定が反映されず、`TABLE_OR_VIEW_NOT_FOUND` などのエラーになります。そこで、実行する前に名前を `カタログ.スキーマ.テーブル` の完全な形に書き換えます。
+# MAGIC > - **仕組み**：`run_sql()` は、SQL を「文字列リテラル・識別子・コメント」と「それ以外」に分けます（`_lex`）。それ以外の部分にあるハンズオンのテーブル・View・関数・Volume の名前（`HANDSON_OBJECTS`）だけに、`カタログ.スキーマ.` を付けます（`qualify`）。そのうえで、セミコロンで区切った文を1つずつ `spark.sql()` で実行し、最後の結果を表示します。
 # MAGIC > - **利点**：ノートブックの SQL は、テーブル名だけの読みやすい形のままです。それでも実行時には必ず 00_config のスキーマを使うので、どのセルから実行しても同じ結果になります。文字列の中（例：メモの本文）は書き換えないので、データの値は変わりません。
 
 # COMMAND ----------
@@ -83,7 +83,7 @@ HANDSON_OBJECTS = [
     # テーブル
     "canonical_vehicle", "vehicle_alias_master", "alias_mapping_history", "development_plan", "sales_actual",
     "production_actual", "vehicle_bom", "effort_estimate", "tacit_knowledge_notes", "shipment_actual",
-    "legacy_cost_sheet_lines", "sample_query_history", "evidence_weight", "alias_evidence",
+    "legacy_cost_sheet_lines", "sample_query_history", "evidence_weight", "alias_evidence", "handson_pages",
     # View・Metric View
     "v_alias_approved", "v_sales_resolved", "v_production_resolved", "v_plan_resolved",
     "v_vehicle_monthly_profitability", "v_unresolved_records", "v_alias_review_queue", "v_dq_summary",

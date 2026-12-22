@@ -6,8 +6,8 @@
 --        スコアが上がっても確定ではない。人が根拠を見て承認するまでは CANDIDATE のまま。
 --        集めた根拠は Delta で管理し、Page には「根拠の読み方・判断ルール」と「未確定の情報」だけを書く。
 -- =====================================================================
--- 💡 なぜ：属人的な知識や利用の痕跡を「根拠」として集め、未解決のコードを、人が判断しやすい状態にします。
--- 💡 仕組み：根拠の抽出と点数づけは SQL で行い、LLM は使いません。点数が上がっても CANDIDATE のままで、承認は人が行います。
+-- 💡 なぜ：属人的な知識や利用履歴を「根拠」として集め、未解決のコードを、人が判断しやすい状態にします。
+-- 💡 仕組み：根拠の抽出とスコア付けは SQL で行い、LLM（大規模言語モデル）は使いません。スコアが上がっても CANDIDATE のままで、承認は人が行います。
 -- @config-begin  ノートブック版では 00_config がカタログ・スキーマを設定するため、この範囲は自動で除去されます
 USE CATALOG workspace;             -- ★ SQL エディタで実行する場合は config/00_config と同じ値にする
 USE SCHEMA vehicle_alias_handson;  -- ★ 同上
@@ -16,8 +16,8 @@ USE SCHEMA vehicle_alias_handson;  -- ★ 同上
 -- ---------------------------------------------------------------------
 -- 5B-1. 根拠の元になるデータ（すべて架空）
 -- ---------------------------------------------------------------------
--- (a) 担当者メモ・ヒアリング記録：属人的に管理されていた情報を集めたもの（個人名ではなく役割で記録）
--- 💡 なぜ：担当者の頭の中や手元のメモにある知識を、テーブルとして集めます。誰が言ったかは、個人名ではなく役割で残します。
+-- (a) 担当者メモ・ヒアリング記録：属人的に管理されていた情報を集めたもの（個人名ではなく役割名で記録）
+-- 💡 なぜ：担当者の頭の中や手元のメモにある知識を、テーブルとして集めます。誰が言ったかは、個人名ではなく役割名で残します。
 -- 💡 利点：担当者が異動しても、知識と根拠が残ります。
 CREATE OR REPLACE TABLE tacit_knowledge_notes (
   note_id          STRING NOT NULL,
@@ -51,7 +51,7 @@ INSERT INTO shipment_actual VALUES
  ('SH002','MTO-987','CN','CN-X123',1300,DATE'2025-07-01');   -- 既知の対応と一致（検算用）
 
 -- (c) 過去の原価積み上げシート：同じ行グループで一緒に合計されていたコード
--- 💡 なぜ：過去の原価シートで同じ行にまとめて合計されていたコードは、当時の担当者が同じ車種として扱っていた手がかりになります。
+-- 💡 なぜ：過去の原価シートで同じ行にまとめて合計されていたコードは、当時の担当者が同じ車種として扱っていたことを示す手がかりになります。
 CREATE OR REPLACE TABLE legacy_cost_sheet_lines (
   sheet_id    STRING COMMENT 'シートID（架空）',
   row_group   STRING COMMENT '同じ車種として合計されていた行グループ',
@@ -92,7 +92,7 @@ CREATE OR REPLACE TABLE evidence_weight (
 ) COMMENT '根拠の種類ごとの重み（架空のルール）';
 
 -- 💡 仕組み：情報源の系統（取引・資料・人・利用）を持たせ、系統が2つ以上そろわないと70点以上にしない、というルールに使います。
--- 💡 利点：重みは表の値なので、PoC の結果を見て業務側が調整できます。
+-- 💡 利点：重みはテーブルの値なので、PoC の結果を見て業務側が調整できます。
 INSERT INTO evidence_weight VALUES
  ('SHIPMENT_RECORD'   ,40,'TRANSACTION','出荷実績で、確定済みの MTO がそのコードとして出荷されている'),
  ('CO_AGGREGATION'    ,25,'DOCUMENT'   ,'過去の原価シートで、確定済みのコードと同じ行グループで合計されていた'),
@@ -100,7 +100,7 @@ INSERT INTO evidence_weight VALUES
  ('QUERY_COOCCURRENCE', 8,'USAGE'      ,'分析クエリで、確定済みのコードと一緒に使われていた（過去の誤りも拾うので弱い根拠）');
 
 -- ---------------------------------------------------------------------
--- 5B-3. 根拠を抽出して alias_evidence にまとめる（決定的な SQL。LLM は使わない）
+-- 5B-3. 根拠を抽出して alias_evidence にまとめる（毎回同じ結果になる SQL。LLM は使わない）
 -- ---------------------------------------------------------------------
 -- 💡 なぜ：根拠を集める対象を、変換できていない（UNRESOLVED の）コードに絞ります。マスタの矛盾（CONFLICT）は、根拠集めではなくマスタの是正が必要なので除きます。
 CREATE OR REPLACE VIEW v_unresolved_codes
@@ -112,7 +112,7 @@ WHERE resolution_status = 'UNRESOLVED'
 GROUP BY business_area, country, source_code;
 
 -- 1つの共通機種IDにしか使われていない名称だけを使う（「Alpha」のように世代をまたぐ名称は除外）
--- 💡 なぜ：「Alpha」のように複数の世代で使われている名称をメモの手がかりにすると、誤った根拠ができてしまいます。1つの共通機種IDにしか使われていない名称だけを使います。
+-- 💡 なぜ：「Alpha」のように複数の世代で使われている名称をメモの照合に使うと、誤った根拠ができてしまいます。1つの共通機種IDにしか使われていない名称だけを使います。
 -- 💡 仕組み：`HAVING count(DISTINCT canonical_vehicle_id) = 1` で、一意な名称に絞ります。
 CREATE OR REPLACE VIEW v_unambiguous_names AS
 SELECT local_vehicle_name, max(canonical_vehicle_id) AS canonical_vehicle_id
@@ -122,7 +122,7 @@ GROUP BY local_vehicle_name
 HAVING count(DISTINCT canonical_vehicle_id) = 1;
 
 -- コード → 共通機種ID が一意に決まる確定コード（業務領域・期間を問わず、コード体系の手がかりとして使う）
--- 💡 なぜ：原価シートやクエリで一緒に使われた確定コードから、共通機種IDを引くための表です。1つの ID に決まるコードだけを使います。
+-- 💡 なぜ：原価シートやクエリで一緒に使われた確定コードから、共通機種IDを引くための View です。1つの ID に決まるコードだけを使います。
 CREATE OR REPLACE VIEW v_unambiguous_codes AS
 SELECT norm_vehicle_code, max(canonical_vehicle_id) AS canonical_vehicle_id
 FROM v_alias_approved
@@ -250,11 +250,11 @@ ORDER BY s.source_code, s.evidence_score DESC;
 -- 期待値: KR-Q777 / VEHICLE-001 は SHIPMENT_RECORD（出荷実績）が無い → 物流部門に出荷記録を確認するのが次の一手
 
 -- ---------------------------------------------------------------------
--- 5B-6. 根拠スコアを候補として対応表に反映する（APPROVED にはしない）
+-- 5B-6. 根拠スコアを候補として対応テーブルに反映する（APPROVED にはしない）
 --   既存の候補（TH-Z999 の 45 点）は根拠スコアで更新し、新しい候補（KR-Q777）は CANDIDATE で追加する
 -- ---------------------------------------------------------------------
--- 💡 なぜ：根拠の点数を、対応表の候補（CANDIDATE）に反映します。APPROVED にはしません。
--- 💡 仕組み：すでにある候補（TH-Z999 の45点）は点数を更新し、無い候補（KR-Q777）は追加します。`greatest` で、元の点数より下げないようにしています。
+-- 💡 なぜ：根拠の点数を、対応テーブルの候補（CANDIDATE）に反映します。APPROVED にはしません。
+-- 💡 仕組み：すでにある候補（TH-Z999 の45点）は点数を更新し、まだない候補（KR-Q777）は追加します。`greatest` で、元の点数より下げないようにしています。
 -- 💡 利点：レビューキュー（Exercise 5）の仕組みを変えずに、根拠のある候補を確認に回せます。
 MERGE INTO vehicle_alias_master AS t
 USING (
@@ -306,12 +306,12 @@ WHERE canonical_vehicle_id = 'VEHICLE-001' AND month = DATE'2025-07-01';
 --   → 2025-07 の販売台数が 3,280 → 3,340 台になる。※ 98_verify_expected_values は未承認の状態を前提にしている
 
 -- ---------------------------------------------------------------------
--- 5B-10. （任意）実環境での根拠の集め方の例
+-- 5B-10. （任意）実環境で根拠を集める方法の例
 -- ---------------------------------------------------------------------
 -- 担当者の Excel・メモを AI Functions で構造化する例（ボリュームに置いたファイルが対象）
 -- SELECT note_id, ai_extract(note_text, array('vehicle_code', 'vehicle_name')) AS extracted FROM tacit_knowledge_notes;
 
--- 実際のクエリ履歴を使う例（system tables の閲覧権限が必要。利用者は個人を特定しない形に集計して使う）
+-- 実際のクエリ履歴を使う例（system tables の閲覧権限が必要。利用者個人が特定されない形に集計して使う）
 -- SELECT regexp_extract_all(statement_text, '[A-Z]{2,3}-[A-Z0-9]{2,6}', 0) AS codes, count(*) AS n
 -- FROM system.query.history
 -- WHERE statement_text ILIKE '%TH-Z999%' AND start_time >= current_date() - INTERVAL 90 DAYS

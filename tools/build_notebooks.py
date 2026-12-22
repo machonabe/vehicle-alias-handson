@@ -7,7 +7,7 @@
 - SQL の「-- @config-begin 〜 -- @config-end」（USE CATALOG / USE SCHEMA）は除去し、
   代わりに `%run ./00_config` セルを入れる。カタログ・スキーマ名は config/00_config.py で一元管理する。
 - config/00_config.py・notebook_src/*.py・tests/*.py（Databricks ソース形式）を .ipynb に変換する。
-- dashboard/vehicle_profitability.lvdash.json を 08b のノートブックに埋め込む。
+- dashboard/vehicle_profitability.lvdash.json を 08b のノートブックに、pages/*.md を 03b のノートブックに埋め込む。
 - SQL の「-- @notebook-replace-begin <スニペット> 〜 -- @notebook-replace-end」は、ノートブックではスニペット（Python）のセルに置き換える
   （例：SQL エディタ版は CSV を read_files で取り込み、ノートブック版は Excel を Volume から取り込む）。
 """
@@ -156,7 +156,7 @@ def sql_to_cells(path):
     cells.insert(1, code_cell(RUN_CONFIG))
     cells.insert(2, md_cell(SQL_NOTE))
     if path.stem == "99_cleanup":
-        cells.append(md_cell("### スキーマをまとめて削除する\n\n"
+        cells.append(md_cell("### スキーマごとまとめて削除する\n\n"
                              "> **💡 解説**\n"
                              "> - **仕組み**：`DROP SCHEMA ... CASCADE` は、スキーマの中のテーブル・View・関数・Volume（Volume の中のファイルも含む）をまとめて削除します。\n"
                              "> - **なぜ**：削除は元に戻せないので、`CONFIRM_DROP = True` にしたときだけ実行する形にしています。削除の対象は 00_config のスキーマです。"))
@@ -169,6 +169,12 @@ def databricks_source_to_cells(path):
     text = path.read_text(encoding="utf-8").replace("# Databricks notebook source\n", "", 1)
     # ダッシュボード定義（JSON）をデプロイ用ノートブックに埋め込む
     text = text.replace("__DASHBOARD_JSON__", DASHBOARD_JSON.read_text(encoding="utf-8").strip())
+    # Page の原稿（pages/*.md）を、Page を API で作るノートブックに埋め込む
+    if "__PAGES_JSON__" in text:
+        pages = {f.name: f.read_text(encoding="utf-8") for f in sorted((ROOT / "pages").glob("*.md"))}
+        pages_json = json.dumps(pages, ensure_ascii=False)
+        assert '"""' not in pages_json, "Page の原稿に三重引用符は使えません"
+        text = text.replace("__PAGES_JSON__", pages_json)
     cells = []
     for chunk in text.split(CELL_SEP):
         chunk = chunk.strip("\n")
