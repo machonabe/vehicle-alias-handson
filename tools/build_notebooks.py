@@ -194,6 +194,11 @@ def databricks_source_to_cells(path):
 def md_to_cells(path):
     """Markdown を ## 見出し単位で分割して Markdown セルにする。"""
     text = path.read_text(encoding="utf-8")
+    if path.name == "README.md":
+        # 図は notebooks/images/ にある。ノートブックは notebooks/ に置くので、ノートブックからは ./images/ で参照する
+        text = text.replace("](notebooks/images/", "](./images/")
+        # GitHub の折りたたみ（<details>）は外し、中身（Mermaid のコード）をそのまま見せる
+        text = re.sub(r"(?m)^</?details>\n|^<summary>.*</summary>\n", "", text)
     parts = re.split(r"(?m)^(?=## )", text)
     return [md_cell(p.strip()) for p in parts if p.strip()]
 

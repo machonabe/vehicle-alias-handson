@@ -6,6 +6,8 @@
 > - 本ハンズオンのデータ（車両名・コード・部署名・数値・資料名）はすべて**架空**です。実在する企業の機密データは使っていません。
 > - Page には**機密原価、個人情報、規制対象データを書きません**。Pages はアカウント全体で使う機能で、内容がほかのリージョンに複製されることがあります。金額は、権限を付けた Delta テーブルと View からだけ取得します。
 
+![このハンズオンで作るもの：ばらばらのコードを共通機種IDにまとめ、経営者が判断できる画面にする](notebooks/images/01_overview.png)
+
 ---
 
 ## 1. タイトルと概要
@@ -72,6 +74,8 @@ GRANT USE SCHEMA, SELECT, EXECUTE ON SCHEMA <catalog>.<schema> TO `handson_parti
 
 ### 所要時間（2回構成・各90分）
 
+![2回の演習で作るもの：第1回でデータの基盤を、第2回で経営者の画面を作る](notebooks/images/03_exercises.png)
+
 **第1回：データの基盤をつくる**
 
 | # | 内容 | 時間 |
@@ -133,6 +137,7 @@ pages/02_same_vehicle_rules.md         「同一機種判定ルール」Page の
 pages/03_profitability_kpi_definitions.md  「採算KPIの定義」Page の登録内容と本文（第2回）
 pipelines/dq_expectations_pipeline.sql （任意）Lakeflow の expectations（期待値）による品質ルール
 notebooks/*.ipynb                      上記 SQL・Page 本文・本ガイドの Databricks ノートブック版
+notebooks/images/*.png                 本ガイドの図（README と、ノートブック版のガイドの両方が使う）
 tests/98_verify_expected_values.py     （講師用）ガイドの期待値と実際の結果を自動で照合するチェック
 tools/build_notebooks.py               sql/・pages/・config/・notebook_src/・notebook_snippets/・tests/・dashboard/・README.md から notebooks/ を作り直すスクリプト
 tools/make_sample_files.py             data/ のサンプル Excel・CSV を作り直すスクリプト（openpyxl が必要）
@@ -142,7 +147,7 @@ tools/make_sample_files.py             data/ のサンプル Excel・CSV を作�
 
 1. `notebooks/` フォルダの中身を、ワークスペースの同じフォルダにまとめてインポートします。
    - 画面から：左のサイドバーの **Workspace** → 自分のフォルダの ︙ → **Import** → `.ipynb` を選ぶ（すべて同じフォルダに入れる）
-   - Git から：**Workspace** → **Create** → **Git folder** → **Git repository URL** にこのリポジトリの URL を入れて **Create Git folder** をクリックする（`notebooks/` がそのまま使えます。Exercise 2-0 の Excel も、Git フォルダの `data/` から自動でコピーされます）
+   - Git から：**Workspace** → **Create** → **Git folder** → **Git repository URL** にこのリポジトリの URL を入れて **Create Git folder** をクリックする（`notebooks/` がそのまま使えます。ガイドの図 `notebooks/images/` も一緒に入ります。Exercise 2-0 の Excel も、Git フォルダの `data/` から自動でコピーされます）
    - CLI から：`databricks workspace import-dir notebooks /Users/<自分のメール>/vehicle-alias-handson`
 2. 必要なら `00_config` を開き、`CONFIG` の `catalog` / `schema` を変更します（**Free Edition では変更不要**）。社内のワークスペースでは、08b で使う SQL Warehouse の ID も `warehouse_id` に入れます。
 3. `00_setup_tables_and_data` を開き、コンピュートに **Serverless** を選んで **Run all**（すべて実行）をクリックします。
@@ -161,6 +166,11 @@ tools/make_sample_files.py             data/ のサンプル Excel・CSV を作�
 ---
 
 ## 3. 完成アーキテクチャ
+
+![完成アーキテクチャ：変換は Delta の対応表、意味は Page、判断は人が受け持つ](notebooks/images/02_architecture.png)
+
+<details>
+<summary>Mermaid の図（テーブル・View の名前つきの詳細版）</summary>
 
 ```mermaid
 flowchart LR
@@ -219,6 +229,8 @@ flowchart LR
   EX -->|判断| DB
   EX -->|追加の質問| G
 ```
+
+</details>
 
 **ポイント**
 - 実線は**データの流れ**（確定的な処理）、点線は**意味の付与**（Page は説明と根拠を示すもので、データは変換しない）を表します。
@@ -715,17 +727,9 @@ Page を作る前でも、Genie One がテーブルの行やコメントを見�
 
 ノートブック `08b_ex8_deploy_dashboard` を開き、**Run all**（すべて実行）をクリックします。`00_config` のカタログ・スキーマを使って、ダッシュボード「車種別採算 経営サマリ（ハンズオン）」を作成し、公開します（2回目以降は更新）。置き場所はノートブックと同じフォルダです。ノートブックを Git フォルダから実行している場合は、`00_config` の `dashboard_parent_path` に Git フォルダの外のフォルダ（例：`/Users/<自分のメール>/vehicle-alias-handson-dashboard`）を指定してください。SQL Warehouse は `00_config` の `warehouse_id` を使い、その値が空の場合は起動中・サーバーレス・小さいサイズの順に自動で選びます（選択結果は出力に表示されます）。最後のセルに表示される URL を開きます。
 
-```
-┌ Model Alpha 11th Gen 採算サマリ（2025-04〜2025-09）──────────────────────────┐
-│ 実績売上（計画比） │ 材料費差額      │ 1台あたり簡易限界利益 │ データ信頼度          │
-├──────────────────────────┬────────────────────────────┤
-│ 材料費：計画 vs 実績（月別）│ 1台あたり簡易限界利益（月別）             │
-├──────────────────────────┴───────────────┬────────────┤
-│ 打ち手の一覧（優先・区分・内容・影響額・担当・次の一手）   │ データ信頼度の内訳 │
-├──────────────────────────────────────────┴────────────┤
-│ 新機種1台分のコスト積み上げ時間（工程別・現状 vs 導入後の仮説）                  │
-└──────────────────────────────────────────────────────┘
-```
+![完成する経営ダッシュボード（イメージ）：数字と一緒に、データ信頼度と打ち手を見せる](notebooks/images/04_dashboard.png)
+
+画面の下には、Exercise 7 の「新機種1台分のコスト積み上げ時間（工程別・仮説）」のグラフも並びます。図の数字は、サンプルデータ（架空）による期待値です（8-6 の承認前）。
 
 **画面から作る場合（任意）**：左のサイドバーの **Dashboards** → **Create dashboard** で新しいダッシュボードを作り、**Data** タブで `mv_vehicle_profitability` を追加します。「実績売上」のカウンターと「月 × 実績材料費」の折れ線を1つずつ作ってみてください。Metric View の測定値は、そのまま選べます。
 
