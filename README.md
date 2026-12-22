@@ -6,7 +6,7 @@
 > - 本ハンズオンのデータ（車両名・コード・部署名・数値・資料名）はすべて**架空**です。実在する企業の機密データは使っていません。
 > - Page には**機密原価、個人情報、規制対象データを書きません**。金額は、権限管理されたDeltaテーブルからのみ取得します。
 
-![このハンズオンで作るもの：ばらばらのコードを共通機種IDにまとめ、経営者が判断できる画面にする](docs/images/01_overview.png)
+![このハンズオンで作るもの：ばらばらのコードを共通機種IDにまとめ、経営者が判断できる画面にする](notebooks/images/01_overview.png)
 
 ---
 
@@ -66,7 +66,7 @@ GRANT USE SCHEMA, SELECT, EXECUTE ON SCHEMA <catalog>.<schema> TO `handson_parti
 
 ### 所要時間（2回構成・各90分）
 
-![2回の演習で作るもの：第1回でデータの土台を、第2回で経営者の画面を作る](docs/images/03_exercises.png)
+![2回の演習で作るもの：第1回でデータの土台を、第2回で経営者の画面を作る](notebooks/images/03_exercises.png)
 
 **第1回：データの土台をつくる**
 
@@ -128,17 +128,17 @@ pages/02_same_vehicle_rules.md         「同一機種判定ルール」Page の
 pages/03_profitability_kpi_definitions.md  「採算KPIの定義」Page の完成版本文（第2回）
 pipelines/dq_expectations_pipeline.sql （任意）Lakeflow 期待値による品質ルール
 notebooks/*.ipynb                      上記 SQL・Page 本文・本ガイドの Databricks ノートブック版
+notebooks/images/*.png                 本ガイドの図（README と、ノートブック版のガイドの両方が使う）
 tests/98_verify_expected_values.py     （講師用）ガイドの期待値と実際の結果を自動で照合するチェック
 tools/build_notebooks.py               sql/・pages/・config/・notebook_src/・notebook_snippets/・tests/・dashboard/・README.md から notebooks/ を再生成するスクリプト
 tools/make_sample_files.py             data/ のサンプル Excel・CSV を作り直すスクリプト（openpyxl が必要）
-docs/images/*.png                      本ガイドの図（全体像・演習で作るもの・完成アーキテクチャ・経営ダッシュボードのイメージ）
 ```
 
 ### 始め方（ノートブック版・推奨）
 
 1. `notebooks/` フォルダの中身を、ワークスペースの同じフォルダにまとめてインポートします。
    - 画面から：Workspace → 自分のフォルダ → ︙ → **インポート** → `.ipynb` を選択（すべて同じフォルダに入れる）
-   - Git から：Workspace → 作成 → **Git フォルダ** → このリポジトリの URL を指定（`notebooks/` がそのまま使えます）
+   - Git から：Workspace → 作成 → **Git フォルダ** → このリポジトリの URL を指定（`notebooks/` がそのまま使えます。ガイドの図 `notebooks/images/` も一緒に入ります）
    - CLI から：`databricks workspace import-dir notebooks /Users/<自分のメール>/vehicle-alias-handson`
 2. 必要なら `00_config` を開き、`CONFIG` の `catalog` / `schema` を変更します（**Free Edition では変更不要**）。
 3. `00_setup_tables_and_data` を開き、コンピュートに **Serverless** を選んで「すべて実行」します。
@@ -158,7 +158,7 @@ docs/images/*.png                      本ガイドの図（全体像・演習�
 
 ## 3. 完成アーキテクチャ
 
-![完成アーキテクチャ：変換は Delta の対応表、意味は Page、判断は人が受け持つ](docs/images/02_architecture.png)
+![完成アーキテクチャ：変換は Delta の対応表、意味は Page、判断は人が受け持つ](notebooks/images/02_architecture.png)
 
 <details>
 <summary>Mermaid の図（テーブル・View の名前つきの詳細版）</summary>
@@ -710,7 +710,7 @@ Domain の代わりに、`00` で付けたタグ `handson_business_domain = 'Veh
 
 ノートブック `08b_ex8_deploy_dashboard` を「すべて実行」します。`00_config` のカタログ・スキーマを使って、ダッシュボード「車種別採算 経営サマリ（ハンズオン）」を作成し、公開します（2回目以降は更新）。置き場所はノートブックと同じフォルダです。ノートブックを Git フォルダから実行している場合は、`00_config` の `dashboard_parent_path` に Git フォルダの外のフォルダ（例：`/Users/<自分のメール>/vehicle-alias-handson-dashboard`）を指定してください。最後のセルに表示される URL を開きます。
 
-![完成する経営ダッシュボード（イメージ）：数字と一緒に、データ信頼度と打ち手を見せる](docs/images/04_dashboard.png)
+![完成する経営ダッシュボード（イメージ）：数字と一緒に、データ信頼度と打ち手を見せる](notebooks/images/04_dashboard.png)
 
 画面の下には、Exercise 7 の「新機種1台分のコスト積み上げ時間（工程別・仮説）」のグラフも並びます。図の数字は、サンプルデータ（架空）による期待値です（8-6 の承認前）。
 
