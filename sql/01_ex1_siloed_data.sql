@@ -9,7 +9,7 @@ USE SCHEMA vehicle_alias_handson;  -- ★ 同上
 -- @config-end
 
 -- 1-1. 各システムのコードを並べて見る（同じ車両なのにコードが全部違う）
--- 💡 仕組み：3つのテーブルのコードを `UNION ALL` で縦に並べ、`GROUP BY ALL`（SELECT のうち集計以外の列すべてでグループ化する書き方）で数えます。
+-- 💡 仕組み：3つのテーブルのコードを `UNION ALL` で縦に並べ、`GROUP BY ALL`（SELECT 句のうち集計以外の列すべてでグループ化する書き方）で数えます。
 -- 💡 利点：システムごとにコード体系が違うことが、一目で分かります。
 SELECT 'DEVELOPMENT' AS system, development_vehicle_code AS vehicle_code, count(*) AS rows FROM development_plan  GROUP BY ALL
 UNION ALL

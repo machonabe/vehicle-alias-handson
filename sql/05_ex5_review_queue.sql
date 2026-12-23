@@ -19,7 +19,7 @@ USE SCHEMA vehicle_alias_handson;  -- ★ 同上
 -- 5-1. レビューキュー View：未解決レコードごとに候補と信頼度を並べ、分類する
 -- ---------------------------------------------------------------------
 -- 💡 なぜ：未解決のコードごとに、候補・スコア・影響額を1行にまとめ、担当者が優先順位をつけて確認できるようにします。
--- 💡 仕組み：候補は `named_struct`（名前付きの構造体）の配列にまとめ、`array_sort` とラムダ式 `(l, r) -> r.score - l.score` でスコアの高い順に並べます。分類は CASE 式の順番で決まり、「マスタの矛盾」「候補なし」「70点未満」「複数候補」を先に判定します。
+-- 💡 仕組み：候補は `named_struct`（名前付きの構造体）の配列にまとめ、`array_sort` とラムダ式 `(l, r) -> r.score - l.score` でスコアの高い順に並べます。分類は CASE 式の条件の順番で決まり、「マスタの矛盾」「候補なし」「70点未満」「複数候補」を先に判定します。
 -- 💡 利点：分類のルールが SQL として明示されるので、なぜその分類になったかを誰でも確認できます。
 CREATE OR REPLACE VIEW v_alias_review_queue
 COMMENT '共通機種IDに変換できなかったコードの確認キュー。AI候補は判断支援であり確定ではない。'
@@ -67,7 +67,7 @@ SELECT
   END AS review_category
 FROM joined;
 
--- 💡 なぜ：分類の結果を、確認の優先順に並べて見ます。
+-- 💡 なぜ：分類の結果を、確認の優先順に並べて表示します。
 SELECT review_category, business_area, source_code, top_score, candidate_count,
        affected_volume, affected_amount, amount_type, candidate_list
 FROM v_alias_review_queue

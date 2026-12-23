@@ -2,7 +2,7 @@
 -- 05b_ex5b_evidence_candidates.sql  Exercise 5B（発展）：根拠を集めて未解決コードを候補にする（15分）
 -- 前提 : Exercise 5（05_ex5_review_queue）を実行済みであること
 -- 方針 : 属人的な知識（担当者メモ・ヒアリング）、取引の事実（出荷実績）、過去の資料（原価シート）、
---        利用履歴（クエリ履歴）を「根拠」として Delta に集め、SQL で説明可能なスコアを付ける。
+--        利用履歴（クエリ履歴）を「根拠」として Delta に集め、説明可能なスコアを SQL で付ける。
 --        スコアが上がっても確定ではない。人が根拠を見て承認するまでは CANDIDATE のまま。
 --        集めた根拠は Delta で管理し、Page には「根拠の読み方・判断ルール」と「未確定の情報」だけを書く。
 -- =====================================================================
@@ -51,7 +51,7 @@ INSERT INTO shipment_actual VALUES
  ('SH002','MTO-987','CN','CN-X123',1300,DATE'2025-07-01');   -- 既知の対応と一致（検算用）
 
 -- (c) 過去の原価積み上げシート：同じ行グループで一緒に合計されていたコード
--- 💡 なぜ：過去の原価シートで同じ行にまとめて合計されていたコードは、当時の担当者が同じ車種として扱っていたことを示す手がかりになります。
+-- 💡 なぜ：過去の原価シートで同じ行グループにまとめて合計されていたコードは、当時の担当者が同じ車種として扱っていたことを示す手がかりになります。
 CREATE OR REPLACE TABLE legacy_cost_sheet_lines (
   sheet_id    STRING COMMENT 'シートID（架空）',
   row_group   STRING COMMENT '同じ車種として合計されていた行グループ',
@@ -91,7 +91,7 @@ CREATE OR REPLACE TABLE evidence_weight (
   description   STRING
 ) COMMENT '根拠の種類ごとの重み（架空のルール）';
 
--- 💡 仕組み：情報源の系統（取引・資料・人・利用）を持たせ、系統が2つ以上そろわないと70点以上にしない、というルールに使います。
+-- 💡 仕組み：根拠ごとに情報源の系統（取引・資料・人・利用）を持たせ、系統が2つ以上そろわないと70点以上にしないルールに使います。
 -- 💡 利点：重みはテーブルの値なので、PoC の結果を見て業務側が調整できます。
 INSERT INTO evidence_weight VALUES
  ('SHIPMENT_RECORD'   ,40,'TRANSACTION','出荷実績で、確定済みの MTO がそのコードとして出荷されている'),
@@ -239,7 +239,7 @@ ORDER BY source_code, evidence_score DESC;
 
 -- 5B-5. 70点に届かない候補について、次に集めるべき根拠を示す
 -- 💡 なぜ：70点に届かない候補について、次に何を集めればよいかを示します。
--- 💡 仕組み：`filter` と `array_contains` で、まだ無い根拠の種類を配列から取り出します。
+-- 💡 仕組み：`filter` と `array_contains` で、まだない根拠の種類を配列から取り出します。
 -- 💡 利点：「調べる」作業が「足りない根拠を取りに行く」作業に変わり、調査の範囲が絞れます。
 WITH all_types AS (SELECT collect_list(evidence_type) AS types FROM evidence_weight)
 SELECT s.source_code, s.candidate_vehicle_id, s.evidence_score,

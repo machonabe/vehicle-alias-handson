@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 06_ex6_data_quality.sql  Exercise 6：データ品質問題を検出する（10分）
--- 方針 : 品質判定は LLM ではなく、SQL / データ品質ルールで、判定がぶれない形で行う。
+-- 方針 : 品質判定は LLM ではなく、SQL / データ品質ルールを使い、結果がぶれない形で行う。
 --        同じデータに対しては何度実行しても同じ結果になり、監査・再現が可能。
 -- =====================================================================
 -- 💡 なぜ：数字が合わなくなる原因（不整合）を、LLM ではなく SQL のルールで、判定がぶれない形で見つけます。同じデータなら何度実行しても同じ結果になるので、監査にも耐えます。
@@ -11,7 +11,7 @@ USE SCHEMA vehicle_alias_handson;  -- ★ 同上
 
 -- DQ-1. 1台あたりのタイヤ数量が想定値 4 を超えている MTO
 -- 💡 なぜ：1台あたりのタイヤ本数のように、業務の常識で決まる値から外れていないかを確かめます。
--- 💡 仕組み：部品カテゴリがタイヤの行について数量を MTO ごとに合計し、`HAVING` で4本を超えるものだけを出します。`collect_list` で、どの行が原因かも並べます。
+-- 💡 仕組み：部品カテゴリが「タイヤ」の行について数量を MTO ごとに合計し、`HAVING` で4本を超えるものだけを抽出します。`collect_list` で、どの行が原因かも一覧にまとめます。
 -- 💡 利点：違反の原因（旧版の行が残っている）まで、結果からたどれます。
 SELECT mto_code,
        sum(quantity_per_vehicle)                     AS tire_qty_per_vehicle,
@@ -92,7 +92,7 @@ GROUP BY business_area;
 CREATE OR REPLACE VIEW v_dq_summary
 COMMENT 'データ品質ルールの違反件数サマリ（SQL ルールによる決定的な判定）'
 AS
-SELECT 'DQ-1' AS rule_id, 'タイヤ数量が1台当たり4本を超過' AS rule_name, 'HIGH' AS severity,
+SELECT 'DQ-1' AS rule_id, 'タイヤ数量が1台あたり4本を超過' AS rule_name, 'HIGH' AS severity,
        (SELECT count(*) FROM (SELECT mto_code FROM vehicle_bom WHERE part_category = 'TIRE'
                               GROUP BY mto_code HAVING sum(quantity_per_vehicle) > 4)) AS violations
 UNION ALL
@@ -123,13 +123,13 @@ SELECT * FROM v_dq_summary ORDER BY rule_id;
 -- （参考）Delta の CHECK 制約で「今後の不正入力」を書き込み時に拒否する
 --   既存データが違反している制約は追加できない → まず上記 DQ で既存データを是正する必要があることを確認
 -- ---------------------------------------------------------------------
--- 💡 なぜ：見つけるだけでなく、今後の不正な書き込みを入口で止めます。
+-- 💡 なぜ：違反を後から見つけるだけでなく、今後の不正な入力を書き込み時に防ぎます。
 -- 💡 仕組み：Delta の CHECK 制約は、条件に合わない行の書き込みをエラーにします。再実行できるように、先に `DROP CONSTRAINT IF EXISTS` で外しています。
 -- 💡 利点：品質ルールを、データそのものに組み込めます。
 ALTER TABLE vehicle_bom DROP CONSTRAINT IF EXISTS qty_positive;   -- 再実行できるように一度削除
 ALTER TABLE vehicle_bom ADD CONSTRAINT qty_positive CHECK (quantity_per_vehicle > 0);   -- 成功する
 
--- 次は既存データ（A019：機種コード NULL）が違反しているため失敗する（エラーになることを確認する）
+-- 既存データ（A019：機種コード NULL）の違反により、制約の追加がエラーになることを確認
 -- @expect-error
 -- 💡 なぜ：既存のデータに違反があると、制約を追加できないことを確かめます。先にデータを直す必要があります。
 ALTER TABLE vehicle_alias_master ADD CONSTRAINT code_required CHECK (local_vehicle_code IS NOT NULL);

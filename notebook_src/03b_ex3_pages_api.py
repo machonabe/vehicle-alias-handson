@@ -24,7 +24,7 @@
 # MAGIC
 # MAGIC - `DOMAIN_NAME`：Page を置く Domain の名前。見つからない場合は、既定の Domain「General」に置きます。
 # MAGIC - `STAGE`：`session1` は Exercise 3 の内容（車両・同一機種判定ルールの 2 つ）、`session2` は第2回の内容（「第2回で本文に追記する節」を加え、「採算KPIの定義」も作る）です。
-# MAGIC - `PUBLISH`：`True` にすると公開します（講師だけ）。
+# MAGIC - `PUBLISH`：`True` にすると公開します（講師のみ設定）。
 
 # COMMAND ----------
 
@@ -87,7 +87,7 @@ for name, req in requests_.items():
 # MAGIC ### Domain を探し、Page を作る（すでにあれば更新する）
 # MAGIC
 # MAGIC > **💡 解説**
-# MAGIC > - **仕組み**：`GET /api/2.0/domains` で Domain の一覧を読み、名前（表示名かタグ名）が一致するものを使います。前回作った Page の ID を `handson_pages` で確認し、あれば `PATCH` で更新し、なければ（または消されていれば）`POST` で作ります。
+# MAGIC > - **仕組み**：`GET /api/2.0/domains` で Domain の一覧を読み、名前（表示名かタグ名）が一致するものを使います。前回作った Page の ID を `handson_pages` で確認し、あれば `PATCH` で更新し、なければ（または削除されていれば）`POST` で作ります。
 # MAGIC > - **利点**：何度実行しても、Page が増えずに最新の内容にそろいます。
 
 # COMMAND ----------
@@ -146,10 +146,10 @@ WHEN NOT MATCHED THEN INSERT (source_file, page_name, display_name, updated_at)
 # MAGIC %md
 # MAGIC ### 後片付け（ハンズオンの後）
 # MAGIC
-# MAGIC 下のセルの `CONFIRM_DELETE` を `True` にして実行すると、このノートブックで作った Page を削除します。画面で作った Page は消しません。
+# MAGIC 下のセルの `CONFIRM_DELETE` を `True` にして実行すると、このノートブックで作った Page を削除します。画面で作った Page は削除しません。
 # MAGIC
 # MAGIC > **💡 解説**
-# MAGIC > - **仕組み**：`handson_pages` に記録した ID の Page だけを `DELETE /api/2.0/knowledge/pages/<id>` で削除します。`99_cleanup` でスキーマを消すと記録も消えるので、先にこのセルを実行します。
+# MAGIC > - **仕組み**：`handson_pages` に記録した ID の Page だけを `DELETE /api/2.0/knowledge/pages/<id>` で削除します。`99_cleanup` でスキーマを削除すると記録も消えるので、先にこのセルを実行します。
 
 # COMMAND ----------
 

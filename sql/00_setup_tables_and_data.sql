@@ -129,7 +129,7 @@ INSERT INTO vehicle_alias_master VALUES
 -- ---------------------------------------------------------------------
 -- 4. development_plan : 開発計画（開発コード × 月）
 -- ---------------------------------------------------------------------
--- 💡 なぜ：開発計画は開発コード（DEV-xxx）単位で、販売・生産とはコード体系も粒度も違う、という状況を再現します。
+-- 💡 なぜ：開発計画は開発コード（DEV-xxx）単位で、販売・生産とはコード体系も粒度も違う、という状況を再現するためです。
 -- 💡 利点：Exercise 1 で「このままでは結合できない」ことを体験できます。
 CREATE OR REPLACE TABLE development_plan (
   plan_record_id           STRING NOT NULL,
@@ -157,7 +157,7 @@ INSERT INTO development_plan VALUES
 -- ---------------------------------------------------------------------
 -- 5. sales_actual : 販売実績（国 × 販売コード × パワートレイン × 月）
 -- ---------------------------------------------------------------------
--- 💡 なぜ：販売は、国・販売コード・パワートレイン・月の粒度で管理されている、という状況を再現します。
+-- 💡 なぜ：販売は、国・販売コード・パワートレイン・月の粒度で管理されている、という状況を再現するためです。
 -- 💡 仕組み：`source_system` 列に元システムを残し、どのシステム由来のデータかを追えるようにします。
 CREATE OR REPLACE TABLE sales_actual (
   sales_record_id    STRING NOT NULL,
@@ -214,7 +214,7 @@ CREATE OR REPLACE TABLE production_actual (
   production_month     DATE   COMMENT '生産月（月初日）'
 ) COMMENT '生産実績（架空）。生産は MTO・部品単位で管理。';
 
--- 💡 なぜ：8月の材料費を意図的に高くしています。第2回の経営ダッシュボードで、この異常から部品表の品質問題にたどり着く筋書きのためです（架空の設定）。
+-- 💡 なぜ：8月の材料費を意図的に高くしています。第2回の経営ダッシュボードで、この異常から部品表の品質問題にたどり着くようにするためです（架空の設定）。
 INSERT INTO production_actual VALUES
  ('P001','PLANT-J1','MTO-987' ,3300,6110,DATE'2025-04-01'),
  ('P002','PLANT-J1','MTO-987' ,3350,6200,DATE'2025-05-01'),
@@ -238,7 +238,7 @@ CREATE OR REPLACE TABLE vehicle_bom (
   part_category        STRING COMMENT '部品カテゴリ（TIRE / WHEEL / ENGINE など）',
   part_code            STRING COMMENT '部品コード（架空）',
   part_name            STRING COMMENT '部品名（架空）',
-  quantity_per_vehicle INT    COMMENT '1台当たり数量',
+  quantity_per_vehicle INT    COMMENT '1台あたり数量',
   bom_revision         STRING COMMENT 'BOM改訂',
   source_system        STRING COMMENT '取込元',
   loaded_at            TIMESTAMP COMMENT '取込日時'
@@ -273,7 +273,7 @@ ALTER TABLE sales_actual          SET TAGS ('handson_business_domain' = 'Vehicle
 ALTER TABLE production_actual     SET TAGS ('handson_business_domain' = 'Vehicle Profitability', 'data_role' = 'actual');
 ALTER TABLE vehicle_bom           SET TAGS ('handson_business_domain' = 'Vehicle Profitability', 'data_role' = 'bom');
 
--- 件数確認（期待値: 4 / 19 / 9 / 26 / 11 / 12）。過去の人手承認履歴は Exercise 2-0 で Excel から取り込む
+-- 件数確認（期待値: 4 / 19 / 9 / 26 / 11 / 12）。人手で承認した過去の履歴は Exercise 2-0 で Excel から取り込む
 -- 💡 なぜ：初期データが想定どおりにできたかを、次に進む前に確かめます。
 SELECT 'canonical_vehicle' AS t, count(*) AS n FROM canonical_vehicle UNION ALL
 SELECT 'vehicle_alias_master' , count(*) FROM vehicle_alias_master  UNION ALL

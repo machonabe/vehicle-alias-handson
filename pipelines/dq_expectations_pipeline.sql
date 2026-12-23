@@ -30,7 +30,7 @@ WHERE approval_status = 'APPROVED'
 GROUP BY ALL;
 -- ※ 期間重複の厳密判定は sql/06_ex6_data_quality.sql の DQ-3 を参照（ここでは簡略化）
 
--- 3. BOM：タイヤ本数は 1台当たり 4本（ハンズオンでは WARN。本番で原価計算を止めたい場合は ON VIOLATION FAIL UPDATE）
+-- 3. BOM：タイヤ本数は 1台あたり 4本（ハンズオンでは WARN。本番で原価計算を止めたい場合は ON VIOLATION FAIL UPDATE）
 CREATE OR REFRESH MATERIALIZED VIEW bom_tire_check (
   CONSTRAINT tire_qty_is_4 EXPECT (tire_qty_per_vehicle = 4)
 )
